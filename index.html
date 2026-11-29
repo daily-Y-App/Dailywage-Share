@@ -404,10 +404,10 @@
         async function recordReferralLanding() {
             if (!incomingRefCode) return;
             shareDeviceId = await getShareDeviceId();
-            if (campaignOwnerCode && incomingRefCode === campaignOwnerCode) {
-                setCampaignStatus('ကိုယ့် Referral Link ကို ကိုယ်တိုင်အသုံးပြု၍ မရပါ။');
-                return;
-            }
+            // ?ref=RC is also the Home app's owner view URL. Do not show a
+            // self-referral error there; the actual referred user now lands
+            // on Apk-download?ref=RC and is tracked by that page.
+            if (campaignOwnerCode && incomingRefCode === campaignOwnerCode) return;
             try {
                 const eventRef = shareFirestore.collection('shareReferrals').doc(shareDeviceId);
                 const deviceRef = shareFirestore.collection('shareReferralDevices').doc(shareDeviceId);
