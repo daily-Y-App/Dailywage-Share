@@ -330,7 +330,10 @@
         const shareProfile = JSON.parse(localStorage.getItem('f_prof') || '{}');
         const shareParams = new URLSearchParams(location.search);
         const incomingRefCode = (shareParams.get('ref') || '').trim().toUpperCase();
-        const campaignOwnerCode = (shareParams.get('code') || shareProfile.code || '').trim().toUpperCase();
+        // Home app invite links use ?ref=RC. On this standalone Share page that
+        // code is the campaign owner, not a referred visitor, so it must also
+        // drive balance/payout reads.
+        const campaignOwnerCode = (shareParams.get('code') || shareProfile.code || incomingRefCode || '').trim().toUpperCase();
         const shareCode = (shareParams.get('code') || incomingRefCode || shareProfile.code || 'EMP001').trim().toUpperCase();
         function renderShareAvatar(profile) {
             const el = document.getElementById('shareAvatar');
