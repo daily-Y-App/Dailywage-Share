@@ -224,6 +224,7 @@
                 <span class="banner-ad-label">DAILYWAGE APP</span>
                 <h3>နေ့စဉ်ဝင်ငွေအတွက် စတင်လိုက်ပါ</h3>
                 <p>APK ကို Download လုပ်ပြီး ယနေ့ပဲ အသုံးပြုပါ</p>
+                <code id="downloadUrlText" style="display:block;margin-top:7px;color:#fff;opacity:.92;font-size:11px;word-break:break-all;">https://daily-y-app.github.io/Apk-download</code>
             </div>
             <span class="banner-ad-arrow"><i class="fas fa-arrow-right"></i></span>
         </a>
@@ -359,7 +360,16 @@
         }
 
         function appDownloadLink() {
-            return campaignOwnerCode ? `${appLink}?ref=${encodeURIComponent(campaignOwnerCode)}` : appLink;
+            const refCode = incomingRefCode || campaignOwnerCode;
+            return refCode ? `${appLink}?ref=${encodeURIComponent(refCode)}` : appLink;
+        }
+
+        function updateDownloadLink() {
+            const link = appDownloadLink();
+            const banner = document.getElementById('downloadBanner');
+            const label = document.getElementById('downloadUrlText');
+            if (banner) banner.href = link;
+            if (label) label.textContent = link;
         }
 
         function setCampaignStatus(message) {
@@ -491,7 +501,8 @@
         async function shareLink() {
             const code = campaignOwnerCode || 'မသတ်မှတ်ရသေးပါ';
             const referralUrl = personalShareLink();
-            const text = `ဖိတ်ခေါ်လိုက်ရုံနဲ့ ၂၀ဘတ်ရယူပါ\n(Daily Wage App ကို Download လုပ်ရန် အောက်ပါ Referral Link ကိုဖွင့်ပြီး Download ခလုတ်ကိုနှိပ်ပါ)\nRC: ${code}\nReferral Link: ${referralUrl}`;
+            const downloadUrl = appDownloadLink();
+            const text = `ဖိတ်ခေါ်လိုက်ရုံနဲ့ ၂၀ဘတ်ရယူပါ\n(Daily Wage App ကို ဒီမှာ download လုပ်ပါ။ ${downloadUrl})\nRC: ${code}\nReferral Link: ${referralUrl}`;
             await recordDownloadEvent();
             if (navigator.share) {
                 try {
@@ -600,8 +611,7 @@
         async function initializeCampaign() {
             const link = document.getElementById('appLink');
             if (link) link.value = personalShareLink();
-            const banner = document.getElementById('downloadBanner');
-            if (banner) banner.href = appDownloadLink();
+            updateDownloadLink();
             await loadPayoutProfile();
             await recordReferralLanding();
             await loadCampaignBalance();
