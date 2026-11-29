@@ -445,8 +445,8 @@
 
         async function copyLink() {
             try {
-                await copyText(personalShareLink());
-                showNotice('✅ Referral Link တစ်ခုတည်းကို Copy လုပ်ပြီးပါပြီ။');
+                await copyText(appDownloadLink());
+                showNotice('✅ APK Download Referral Link ကို Copy လုပ်ပြီးပါပြီ။');
             } catch (error) {
                 showNotice('Link copy မအောင်မြင်ပါ။ Link ကိုဖိထားပြီး Copy လုပ်ပါ။');
             }
@@ -500,9 +500,8 @@
 
         async function shareLink() {
             const code = campaignOwnerCode || 'မသတ်မှတ်ရသေးပါ';
-            const referralUrl = personalShareLink();
-            const downloadUrl = appDownloadLink();
-            const text = `ဖိတ်ခေါ်လိုက်ရုံနဲ့ ၂၀ဘတ်ရယူပါ\n(Daily Wage App ကို ဒီမှာ download လုပ်ပါ။ ${downloadUrl})\nRC: ${code}\nReferral Link: ${referralUrl}`;
+            const referralUrl = appDownloadLink();
+            const text = `ဖိတ်ခေါ်လိုက်ရုံနဲ့ ၂၀ဘတ်ရယူပါ\n(Daily Wage App ကို ဒီမှာ download လုပ်ပါ။)\nRC: ${code}\nDownload Link: ${referralUrl}`;
             await recordDownloadEvent();
             if (navigator.share) {
                 try {
@@ -610,7 +609,7 @@
 
         async function initializeCampaign() {
             const link = document.getElementById('appLink');
-            if (link) link.value = personalShareLink();
+            if (link) link.value = appDownloadLink();
             updateDownloadLink();
             await loadPayoutProfile();
             await recordReferralLanding();
