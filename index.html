@@ -378,6 +378,22 @@
         const CHECKIN_REWARD = 20;
         let checkinState = { streak: 0, lastDate: '', claimed: false, cycle: 1 };
 
+        function getLocalCheckinEarned() {
+            if (checkinState.claimed) return 0;
+            return checkinState.streak >= 7 ? CHECKIN_REWARD : Math.min(6, Math.max(0, checkinState.streak));
+        }
+
+        function renderDisplayedBalance() {
+            const amount = document.getElementById('balanceAmount');
+            const hint = document.getElementById('balanceHint');
+            if (!amount || !hint) return;
+            const pendingCheckin = getLocalCheckinEarned();
+            amount.textContent = `${availableBalance + pendingCheckin}฿`;
+            hint.textContent = pendingCheckin
+                ? `RC: ${campaignOwnerCode} · Check-in စုငွေ ${pendingCheckin}฿ ပါဝင်သည် · Admin စိစစ်ပြီးမှ ငွေထုတ်နိုင်ပါမည်`
+                : `RC: ${campaignOwnerCode} · Admin စိစစ်ပြီး ရရှိထားသောလက်ကျန်`;
+        }
+
         function localDateKey(date = new Date()) {
             const year = date.getFullYear();
             const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -432,17 +448,15 @@
             checkinButton.disabled = checkedToday || checkinState.claimed;
             checkinButton.textContent = checkedToday ? 'ယနေ့ Check-in ဝင်ပြီးပါပြီ' : checkinState.claimed ? 'နောက် Cycle စတင်ရန် မနက်ဖြန်ပြန်ဝင်ပါ' : 'ယနေ့ Check-in ဝင်မည်';
             claimButton.hidden = !(checkinState.streak >= 7 && !checkinState.claimed);
+            renderDisplayedBalance();
             if (checkinState.claimed) {
                 status.textContent = '✅ ဒီ ၇ ရက် Cycle အတွက် ၂၀฿ ဆု ရယူပြီးပါပြီ။ နောက်တစ်ရက်မှ Cycle အသစ် စပါမည်။';
             } else if (checkinState.streak >= 7) {
                 status.textContent = '🎉 ၇ ရက်ပြည့်ပါပြီ။ အောက်က ခလုတ်နှိပ်ပြီး ၂၀฿ ဆု ရယူပါ။';
             } else if (checkedToday) {
-                const earned = checkinState.streak >= 7 ? 20 : checkinState.streak;
-                const remainder = checkinState.streak === 7 ? ' · Day 7 အတွက် ၁၄฿ ပါဝင်သည်' : '';
-                status.textContent = `ယနေ့ Check-in ပြီးပါပြီ။ လက်ရှိ Streak: ${checkinState.streak}/7 ရက် · စုထားငွေ ${earned}฿${remainder}`;
+                status.textContent = `ယနေ့ Check-in ပြီးပါပြီ။ လက်ရှိ Streak: ${checkinState.streak}/7 ရက်`;
             } else {
-                const earned = Math.min(6, checkinState.streak);
-                status.textContent = `လက်ရှိ Streak: ${checkinState.streak}/7 ရက် · စုထားငွေ ${earned}฿ · တစ်ရက်မပျက်အောင် ဆက်ဝင်ပါ။`;
+                status.textContent = `လက်ရှိ Streak: ${checkinState.streak}/7 ရက် · တစ်ရက်မပျက်အောင် ဆက်ဝင်ပါ။`;
             }
         }
 
@@ -455,8 +469,7 @@
             checkinState.claimed = false;
             saveCheckinState();
             renderCheckin();
-                const earned = checkinState.streak >= 7 ? 20 : checkinState.streak;
-                showNotice(checkinState.streak === 7 ? '🎉 ၇ ရက်ပြည့်ပါပြီ။ စုစုပေါင်း ၂၀฿ ဆုကို ရယူပါ။' : `✅ Check-in အောင်မြင်ပါပြီ။ Day ${checkinState.streak}/7 · စုထားငွေ ${earned}฿`);
+            showNotice(checkinState.streak === 7 ? '🎉 ၇ ရက်ပြည့်ပါပြီ။ စုစုပေါင်း ၂၀฿ ဆုကို Claim လုပ်ပါ။' : `✅ Check-in အောင်မြင်ပါပြီ။ Day ${checkinState.streak}/7`);
         }
 
         function claimCheckinReward() {
@@ -668,8 +681,7 @@
                 currentBalance = snapshot.exists ? (snapshot.data() || {}) : {};
                 availableBalance = Number(currentBalance.availableBalance || 0);
                 validShareCount = Number(currentBalance.shareCount ?? currentBalance.validShareCount ?? currentBalance.approvedReferralCount ?? 0);
-                document.getElementById('balanceAmount').textContent = `${availableBalance}฿`;
-                document.getElementById('balanceHint').textContent = `RC: ${campaignOwnerCode} · Admin စိစစ်ပြီး ရရှိထားသောလက်ကျန်`;
+                renderDisplayedBalance();
                 document.getElementById('validShareCount').textContent = validShareCount;
                 document.getElementById('shareTargetCount').textContent = minShareCount;
                 const remaining = Math.max(0, minShareCount - validShareCount);
