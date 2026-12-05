@@ -481,7 +481,9 @@
                     };
                     await claimRef.set({
                         claimId, referrerCode: campaignOwnerCode || '', deviceId: shareDeviceId,
-                        amount: CHECKIN_REWARD, streak: 7, status: 'pending',
+                        amount: CHECKIN_REWARD, dayReward: 14, earnedBeforeDay7: 6,
+                        earnedAmount: CHECKIN_REWARD, totalCycleReward: CHECKIN_REWARD,
+                        streak: 7, status: 'pending',
                         payoutProfile, cycle: checkinState.cycle, completedAt: new Date().toISOString(),
                         source: 'share-checkin'
                     });
