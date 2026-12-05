@@ -389,9 +389,10 @@
             if (!amount || !hint) return;
             const pendingCheckin = getLocalCheckinEarned();
             amount.textContent = `${availableBalance + pendingCheckin}฿`;
+            const adminNotice = String(currentBalance.adminNotice || '').trim();
             hint.textContent = pendingCheckin
-                ? `RC: ${campaignOwnerCode} · Check-in စုငွေ ${pendingCheckin}฿ ပါဝင်သည် · Admin စိစစ်ပြီးမှ ငွေထုတ်နိုင်ပါမည်`
-                : `RC: ${campaignOwnerCode} · Admin စိစစ်ပြီး ရရှိထားသောလက်ကျန်`;
+                ? `RC: ${campaignOwnerCode} · Check-in စုငွေ ${pendingCheckin}฿ ပါဝင်သည် · Admin စိစစ်ပြီးမှ ငွေထုတ်နိုင်ပါမည်${adminNotice ? ` · Admin: ${adminNotice}` : ''}`
+                : `RC: ${campaignOwnerCode} · Admin စိစစ်ပြီး ရရှိထားသောလက်ကျန်${adminNotice ? ` · Admin: ${adminNotice}` : ''}`;
         }
 
         function localDateKey(date = new Date()) {
