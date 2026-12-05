@@ -263,8 +263,8 @@
             </div>
 
             <div class="payout-profile-box">
-                <h3>💳 ငွေလက်ခံမည့်အချက်အလက် ကြိုသိမ်းရန်</h3>
-                <p>လက်ကျန်ငွေ မရသေးခင်နှင့် Share Count မပြည့်သေးခင်လည်း အောက်ပါအချက်အလက်များကို ကြိုထည့်သိမ်းနိုင်ပါသည်။</p>
+                <h3>💳 DailyWage Bonus လက်ခံမည့်အချက်အလက်</h3>
+                <p>အမည်၊ ဖုန်း၊ TrueMoney/WavePay/KPay နှင့် Account ကို ကြိုသိမ်းနိုင်ပါသည်။ မှားဖြည့်ထားလျှင် User ကိုယ်တိုင် ပြင်ပြီးသိမ်းနိုင်ပါသည်။ ပြင်ပြီးတိုင်း Admin က ပြန်လည်စစ်ဆေးပါမည်။</p>
                 <label for="payoutName">အမည်</label>
                 <input id="payoutName" type="text" placeholder="အမည်">
                 <label for="payoutPhone">ဖုန်းနံပါတ်</label>
@@ -303,7 +303,7 @@
 
     <div id="withdrawalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="withdrawTitle">
         <div class="modal-card">
-            <h3 id="withdrawTitle">💸 ဆုငွေထုတ်ယူရန်</h3>
+            <h3 id="withdrawTitle">💸 DailyWage Bonus ငွေထုတ်ယူရန်</h3>
             <label for="withdrawName">အမည်</label>
             <input id="withdrawName" type="text" placeholder="အမည်">
             <label for="withdrawPhone">ဖုန်းနံပါတ်</label>
@@ -655,7 +655,7 @@
             try { localStorage.setItem(payoutProfileStorageKey(), JSON.stringify(profile)); } catch (error) {}
             try {
                 await shareFirestore.collection('referralPayoutProfiles').doc(campaignOwnerCode).set(profile, { merge: true });
-                showNotice('✅ ငွေလက်ခံမည့်အချက်အလက်ကို ကြိုသိမ်းပြီးပါပြီ။');
+                showNotice('✅ DailyWage Bonus လက်ခံမည့်အချက်အလက်ကို သိမ်းပြီးပါပြီ။ ပြင်ဆင်ထားပါက Admin ပြန်စစ်ပါမည်။');
             } catch (error) { showNotice('✅ ဒီဖုန်းထဲတွင် သိမ်းပြီးပါပြီ။ Cloud sync မရသေးပါ။'); }
         }
 
@@ -712,11 +712,22 @@
         async function loadShareRequestHistory() {
             const history = document.getElementById('requestHistory');
             if (!history || !campaignOwnerCode) return;
+            const localKey = `dailywage_withdrawal_history_${campaignOwnerCode}`;
+            const readLocal = () => { try { return JSON.parse(localStorage.getItem(localKey) || '[]'); } catch (error) { return []; } };
+            const renderHistory = rows => {
+                const sorted = rows.slice().sort((a, b) => String(b.paidAt || b.createdAtIso || b.createdAt || '').localeCompare(String(a.paidAt || a.createdAtIso || a.createdAt || ''))).slice(0, 10);
+                history.innerHTML = sorted.length
+                    ? `<strong>DailyWage Bonus ငွေထုတ်မှတ်တမ်း</strong><br>${sorted.map(row => `<div style="margin-top:6px;padding:7px 9px;border:1px solid rgba(100,116,139,.2);border-radius:8px;text-align:left;"><strong>${escapeHtml(row.amount || 0)}฿</strong> · ${escapeHtml(row.status || 'pending')}<br>တောင်းဆိုချိန်: ${escapeHtml(row.createdAtIso || row.createdAt || 'မသိရသေးပါ')}${row.paidAt ? `<br>ပေးချေချိန်: ${escapeHtml(row.paidAt)}` : ''}${row.reviewedAt ? `<br>စိစစ်ချိန်: ${escapeHtml(row.reviewedAt)}` : ''}${row.adminNote ? `<br>Admin: ${escapeHtml(row.adminNote)}` : ''}</div>`).join('')}`
+                    : 'DailyWage Bonus ငွေထုတ်မှတ်တမ်း မရှိသေးပါ။';
+            };
+            renderHistory(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : readLocal());
             try {
                 const snapshot = await shareFirestore.collection('withdraw_requests').where('profileCode', '==', campaignOwnerCode).get();
-                const rows = snapshot.docs.map(doc => doc.data()).sort((a, b) => String(b.createdAtIso || '').localeCompare(String(a.createdAtIso || ''))).slice(0, 3);
-                history.innerHTML = rows.length ? `နောက်ဆုံး Request: ${rows.map(row => `${row.status || 'pending'} · ${row.phoneNumber || ''}`).join(' | ')}` : 'ယခင် လျှောက်လွှာမရှိသေးပါ။';
-            } catch (error) { history.textContent = ''; }
+                const cloudRows = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const merged = [...cloudRows, ...(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : []), ...readLocal()];
+                const unique = new Map(merged.map(row => [row.id || row.requestId || `${row.createdAtIso || row.createdAt}-${row.amount}`, row]));
+                renderHistory(Array.from(unique.values()));
+            } catch (error) { /* Balance history/local pending history remains visible. */ }
         }
 
         async function submitWithdrawal() {
@@ -758,6 +769,12 @@
                     await shareFirestore.collection('referralWithdrawals').doc(requestRef.id).set({ referrerCode: campaignOwnerCode, referrerName: userName, phoneNumber: phone, email, amount, status: 'Pending', source: 'share-repo-share-count', withdrawRequestId: requestRef.id, createdAt: now });
                     await shareFirestore.collection('adminNotifications').doc(requestRef.id).set({ type: 'withdrawal_request', withdrawalId: requestRef.id, referrerCode: campaignOwnerCode, referrerName: userName, phoneNumber: phone, email, amount, status: 'Unread', source: 'share-repo-share-count', createdAt: now });
                 } catch (legacyError) { console.warn('Legacy withdrawal mirror failed; canonical request remains:', legacyError); }
+                try {
+                    const localKey = `dailywage_withdrawal_history_${campaignOwnerCode}`;
+                    const old = JSON.parse(localStorage.getItem(localKey) || '[]');
+                    old.unshift({ id: requestRef.id, amount, status: 'pending', createdAtIso: new Date().toISOString(), phoneNumber: phone });
+                    localStorage.setItem(localKey, JSON.stringify(old.slice(0, 10)));
+                } catch (storageError) {}
                 closeWithdrawalModal();
                 showNotice('✅ Share Count ပြည့်မီသော Withdrawal Request ကို Admin Panel သို့ ပို့ပြီးပါပြီ။');
                 await loadShareRequestHistory();
