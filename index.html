@@ -714,17 +714,24 @@
             if (!history || !campaignOwnerCode) return;
             const localKey = `dailywage_withdrawal_history_${campaignOwnerCode}`;
             const readLocal = () => { try { return JSON.parse(localStorage.getItem(localKey) || '[]'); } catch (error) { return []; } };
+            const readBonusHistory = () => (Array.isArray(currentBalance.dailywageBonusHistory) ? currentBalance.dailywageBonusHistory : []).map(item => ({
+                ...item,
+                id: item.id || `bonus_${item.paidAt || item.createdAt || item.amount}`,
+                status: item.status || 'Bonus credited',
+                source: item.source || 'DailyWage Admin Bonus',
+                paidAt: item.paidAt || item.createdAt || ''
+            }));
             const renderHistory = rows => {
                 const sorted = rows.slice().sort((a, b) => String(b.paidAt || b.createdAtIso || b.createdAt || '').localeCompare(String(a.paidAt || a.createdAtIso || a.createdAt || ''))).slice(0, 10);
                 history.innerHTML = sorted.length
-                    ? `<strong>DailyWage Bonus ငွေထုတ်မှတ်တမ်း</strong><br>${sorted.map(row => `<div style="margin-top:6px;padding:7px 9px;border:1px solid rgba(100,116,139,.2);border-radius:8px;text-align:left;"><strong>${escapeHtml(row.amount || 0)}฿</strong> · ${escapeHtml(row.status || 'pending')}<br>တောင်းဆိုချိန်: ${escapeHtml(row.createdAtIso || row.createdAt || 'မသိရသေးပါ')}${row.paidAt ? `<br>ပေးချေချိန်: ${escapeHtml(row.paidAt)}` : ''}${row.reviewedAt ? `<br>စိစစ်ချိန်: ${escapeHtml(row.reviewedAt)}` : ''}${row.adminNote ? `<br>Admin: ${escapeHtml(row.adminNote)}` : ''}</div>`).join('')}`
-                    : 'DailyWage Bonus ငွေထုတ်မှတ်တမ်း မရှိသေးပါ။';
+                    ? `<strong>DailyWage Bonus ပေးချေ / ငွေထုတ်မှတ်တမ်း</strong><br>${sorted.map(row => `<div style="margin-top:6px;padding:7px 9px;border:1px solid rgba(100,116,139,.2);border-radius:8px;text-align:left;"><strong>${escapeHtml(row.amount || 0)}฿</strong> · ${escapeHtml(row.status || 'pending')}<br>${row.source ? `အမျိုးအစား: ${escapeHtml(row.source)}<br>` : ''}${row.createdAtIso || row.createdAt ? `တောင်းဆိုချိန်: ${escapeHtml(row.createdAtIso || row.createdAt)}` : ''}${row.paidAt ? `<br>ပေးချေချိန်: ${escapeHtml(row.paidAt)}` : ''}${row.reviewedAt ? `<br>စိစစ်ချိန်: ${escapeHtml(row.reviewedAt)}` : ''}${row.adminNote ? `<br>Admin Note: ${escapeHtml(row.adminNote)}` : ''}</div>`).join('')}`
+                    : 'DailyWage Bonus ပေးချေ / ငွေထုတ်မှတ်တမ်း မရှိသေးပါ။';
             };
-            renderHistory(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : readLocal());
+            renderHistory([...readBonusHistory(), ...(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : readLocal())]);
             try {
                 const snapshot = await shareFirestore.collection('withdraw_requests').where('profileCode', '==', campaignOwnerCode).get();
                 const cloudRows = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                const merged = [...cloudRows, ...(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : []), ...readLocal()];
+                const merged = [...readBonusHistory(), ...cloudRows, ...(Array.isArray(currentBalance.withdrawalHistory) ? currentBalance.withdrawalHistory : []), ...readLocal()];
                 const unique = new Map(merged.map(row => [row.id || row.requestId || `${row.createdAtIso || row.createdAt}-${row.amount}`, row]));
                 renderHistory(Array.from(unique.values()));
             } catch (error) { /* Balance history/local pending history remains visible. */ }
